@@ -22,6 +22,9 @@ jobs:
           # rejects with a "PGRST125 Invalid path" error.
           RAW_URL="${{ secrets.SUPABASE_URL }}"
           CLEAN_URL="${RAW_URL%/}"
+          # If the secret already has /rest/v1 baked in, strip it so we
+          # don't end up appending it twice below.
+          CLEAN_URL="${CLEAN_URL%/rest/v1}"
 
           echo "URL length (sanity check only): ${#CLEAN_URL}"
 
