@@ -2,16 +2,21 @@ name: Supabase Keep-Alive
 
 on:
   schedule:
-    # Runs 3x/day at low-traffic hours (UTC): 03:00, 10:00, 18:00
+    # Runs 1x/day at low-traffic hours (UTC): 03:00 (plenty for Supabase)
     - cron: '0 3 * * *'
-    - cron: '0 10 * * *'
-    - cron: '0 18 * * *'
   workflow_dispatch: # Allows manual trigger from Actions tab
+
+# Grants permission to push an empty commit every 45 days so GitHub doesn't disable the schedule
+permissions:
+  contents: write
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Query Supabase database (keep-alive)
         run: |
           # Replace "keep_alive" below with the table you want to query.
@@ -46,3 +51,16 @@ jobs:
           fi
 
           echo "Keep-alive database query succeeded."
+
+      - name: Keep GitHub scheduled workflow alive (every 45 days)
+        run: |
+          LAST_COMMIT=$(git log -1 --format=%ct)
+          NOW=$(date +%s)
+          DIFF_DAYS=$(( (NOW - LAST_COMMIT) / 86400 ))
+          echo "Days since last commit: $DIFF_DAYS"
+          if [ "$DIFF_DAYS" -ge 45 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore: keep scheduled workflow active"
+            git push
+          fi
